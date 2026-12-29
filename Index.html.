@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Regalos de Navidad de Canario</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131923;
+      --panel-2: #1b2432;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #app {
+      display: flex; flex-direction: column;
+      width: 100vw; height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 6px 12px;
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      font-size: 13px; flex-shrink: 0; z-index: 10;
+    }
+    .brand { font-weight: 800; color: var(--gold); letter-spacing: 0.3px; }
+    .hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      background: var(--panel-2); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 999px; font-weight: 600;
+    }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 8px; font-weight: 700; font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: #0284c7; border-color: #38bdf8; }
+    .btn.gold { background: #b45309; border-color: var(--gold); }
+    .btn.danger { background: #991b1b; border-color: var(--danger); }
+
+    #main {
+      display: flex; flex: 1; min-height: 0; position: relative;
+    }
+    #stageWrap {
+      position: relative; flex: 1; min-width: 0; min-height: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: #1a2332;
+    }
+    canvas {
+      display: block;
+      background: #d6c3a5;
+      max-width: 100%;
+      max-height: 100%;
+    }
+    #toast {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92); border: 1px solid var(--border);
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 20;
+      white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; }
+
+    #buffsBar {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+      pointer-events: none; z-index: 15;
+    }
+    .buffTag {
+      padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .buffTag.good { background: rgba(21, 128, 61, 0.9); }
+    .buffTag.bad { background: rgba(185, 28, 28, 0.92); }
+
+    #sidePanel {
+      width: 340px; max-width: 46vw; background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; z-index: 12;
+    }
+    #sidePanel.collapsed { display: none; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .tab {
+      padding: 8px 4px; text-align: center; font-size: 12px; font-weight: 700;
+      background: transparent; color: var(--muted); border: 0; cursor: pointer;
+    }
+    .tab.active { color: var(--gold); border-bottom: 2px solid var(--gold); background: rgba(251,191,36,0.08); }
+    .panelBody {
+      padding: 8px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px;
+    }
+    .card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px; font-size: 12px;
+    }
+    .cardRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 11px; }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+    .done { border-color: rgba(34,197,94,0.5); background: rgba(20,83,45,0.35); }
+
+    .touchControls {
+      position: absolute; inset: 0; pointer-events: none; z-index: 14;
+    }
+    .dpad {
+      position: absolute; left: 12px; bottom: 12px;
+      width: 126px; height: 126px; pointer-events: auto;
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      gap: 4px; opacity: 0.85;
+    }
+    .dpad button {
+      background: rgba(30, 41, 59, 0.95); color: #fff; border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px; font-weight: 800; font-size: 16px;
+    }
+    .actions {
+      position: absolute; right: 12px; bottom: 12px;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: auto; opacity: 0.9;
+    }
+    .actions button {
+      padding: 10px 14px; border-radius: 12px; font-weight: 800; font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.25); color: #fff; background: rgba(15,23,42,0.95);
+    }
+
+    @media (orientation: portrait) {
+      #main { flex-direction: column; }
+      #stageWrap { height: 52vh; flex: none; }
+      #sidePanel {
+        width: 100%; max-width: 100%; height: 48vh;
+        border-left: 0; border-top: 1px solid var(--border);
+      }
+      .dpad { width: 110px; height: 110px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Regalos de Navidad de Canario</div>
+    <div class="hud">
+      <span class="pill" id="hudMoney">12 €</span>
+      <span class="pill" id="hudLevel">Nv.1</span>
+      <span class="pill" id="hudTheme">La Mezquita</span>
+      <span class="pill" id="hudHP">HP 100</span>
+      <button class="btn" id="btnMusic">♪ Música: OFF</button>
+      <button class="btn" id="btnTogglePanel">Menú</button>
+      <button class="btn danger" id="btnReset">Reset</button>
+    </div>
+  </header>
+
+  <div id="main">
+    <div id="stageWrap">
+      <canvas id="game" width="960" height="600"></canvas>
+      <div id="toast"></div>
+      <div id="buffsBar"></div>
+
+      <div class="touchControls">
+        <div class="dpad">
+          <div></div><button data-dir="up">▲</button><div></div>
+          <button data-dir="left">◀</button><button id="btnBox">📦</button><button data-dir="right">▶</button>
+          <div></div><button data-dir="down">▼</button><div></div>
+        </div>
+        <div class="actions">
+          <button id="btnCQC">👊 CQC (F)</button>
+          <button id="btnGive">🎁 Dar (E)</button>
+          <button id="btnHide">📦 Caja (Espacio)</button>
+        </div>
+      </div>
+    </div>
+
+    <aside id="sidePanel">
+      <div class="tabs">
+        <button class="tab active" data-tab="gifts">Regalos</button>
+        <button class="tab" data-tab="upgrades">Mejoras</button>
+        <button class="tab" data-tab="crew">Gatillos</button>
+      </div>
+      <div class="panelBody" id="panelBody"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SAVE_KEY = 'canario_navidad_save_v1';
+
+  const PEOPLE = [
+    { id: 'miquel', name: 'Miquel', level: 1, gift: 'Pintura', price: 45, strict: false, x: 760, y: 170, desc: 'Básico. Le mola su pintura.' },
+    { id: 'mari', name: 'Mari', level: 1, gift: 'Cámara de fotos', price: 65, strict: false, x: 760, y: 440, desc: 'Básica. Quiere su cámara.' },
+    { id: 'jose', name: 'José', level:
