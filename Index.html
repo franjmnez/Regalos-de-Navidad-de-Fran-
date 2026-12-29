@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Regalos de Navidad de Canario</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131923;
+      --panel-2: #1b2432;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #app {
+      display: flex; flex-direction: column;
+      width: 100vw; height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 6px 12px;
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      font-size: 13px; flex-shrink: 0; z-index: 10;
+    }
+    .brand { font-weight: 800; color: var(--gold); letter-spacing: 0.3px; }
+    .hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      background: var(--panel-2); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 999px; font-weight: 600;
+    }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 8px; font-weight: 700; font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: #0284c7; border-color: #38bdf8; }
+    .btn.gold { background: #b45309; border-color: var(--gold); }
+    .btn.danger { background: #991b1b; border-color: var(--danger); }
+
+    #main {
+      display: flex; flex: 1; min-height: 0; position: relative;
+    }
+    #stageWrap {
+      position: relative; flex: 1; min-width: 0; min-height: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: #070a0f;
+    }
+    canvas {
+      width: 100%; height: 100%; display: block; object-fit: contain;
+    }
+    #toast {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92); border: 1px solid var(--border);
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 20;
+      white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; }
+
+    #buffsBar {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+      pointer-events: none; z-index: 15;
+    }
+    .buffTag {
+      padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .buffTag.good { background: rgba(21, 128, 61, 0.9); }
+    .buffTag.bad { background: rgba(185, 28, 28, 0.92); }
+
+    #sidePanel {
+      width: 340px; max-width: 46vw; background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; z-index: 12;
+    }
+    #sidePanel.collapsed { display: none; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .tab {
+      padding: 8px 4px; text-align: center; font-size: 12px; font-weight: 700;
+      background: transparent; color: var(--muted); border: 0; cursor: pointer;
+    }
+    .tab.active { color: var(--gold); border-bottom: 2px solid var(--gold); background: rgba(251,191,36,0.08); }
+    .panelBody {
+      padding: 8px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px;
+    }
+    .card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px; font-size: 12px;
+    }
+    .cardRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 11px; }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+    .done { border-color: rgba(34,197,94,0.5); background: rgba(20,83,45,0.35); }
+
+    .touchControls {
+      position: absolute; inset: 0; pointer-events: none; z-index: 14;
+    }
+    .dpad {
+      position: absolute; left: 12px; bottom: 12px;
+      width: 126px; height: 126px; pointer-events: auto;
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      gap: 4px; opacity: 0.78;
+    }
+    .dpad button {
+      background: rgba(30, 41, 59, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px; font-weight: 800; font-size: 16px;
+    }
+    .actions {
+      position: absolute; right: 12px; bottom: 12px;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: auto; opacity: 0.85;
+    }
+    .actions button {
+      padding: 10px 14px; border-radius: 12px; font-weight: 800; font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.25); color: #fff; background: rgba(15,23,42,0.92);
+    }
+
+    @media (orientation: portrait) {
+      #main { flex-direction: column; }
+      #stageWrap { height: 54vh; flex: none; }
+      #sidePanel {
+        width: 100%; max-width: 100%; height: 46vh;
+        border-left: 0; border-top: 1px solid var(--border);
+      }
+      .dpad { width: 108px; height: 108px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Regalos de Navidad de Canario</div>
+    <div class="hud">
+      <span class="pill" id="hudMoney">0 €</span>
+      <span class="pill" id="hudLevel">Nv.1</span>
+      <span class="pill" id="hudTheme">La Mezquita</span>
+      <span class="pill" id="hudHP">HP 100</span>
+      <button class="btn" id="btnMusic">♪ Música: OFF</button>
+      <button class="btn" id="btnTogglePanel">Menú</button>
+      <button class="btn danger" id="btnReset">Reset</button>
+    </div>
+  </header>
+
+  <div id="main">
+    <div id="stageWrap">
+      <canvas id="game" width="960" height="600"></canvas>
+      <div id="toast"></div>
+      <div id="buffsBar"></div>
+
+      <div class="touchControls">
+        <div class="dpad">
+          <div></div><button data-dir="up">▲</button><div></div>
+          <button data-dir="left">◀</button><button id="btnBox">📦</button><button data-dir="right">▶</button>
+          <div></div><button data-dir="down">▼</button><div></div>
+        </div>
+        <div class="actions">
+          <button id="btnCQC">👊 CQC (F)</button>
+          <button id="btnGive">🎁 Dar (E)</button>
+          <button id="btnHide">📦 Caja (Espacio)</button>
+        </div>
+      </div>
+    </div>
+
+    <aside id="sidePanel">
+      <div class="tabs">
+        <button class="tab active" data-tab="gifts">Regalos</button>
+        <button class="tab" data-tab="upgrades">Mejoras</button>
+        <button class="tab" data-tab="crew">Gatillos</button>
+      </div>
+      <div class="panelBody" id="panelBody"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SAVE_KEY = 'canario_navidad_save_v1';
+
+  const PEOPLE = [
+    { id: 'miquel', name: 'Miquel', level: 1, gift: 'Pintura', price: 45, strict: false, x: 760, y: 170, desc: 'Básico. Le mola su pintura.' },
+    { id: 'mari', name: 'Mari', level: 1, gift: 'Cámara de fotos', price: 65, strict: false, x: 760, y: 440, desc: 'Básica. Quiere su cámara.' },
+
+    { id: 'jose', name: 'José', level: 2, gift: 'Jamón Ibérico', price: 190, strict: false, x: 740, y: 150, desc: 'Clásico de mesa.' },
+    { id: 'paqui', name: 'Paqui', level: 2, gift: 'Flor de Navidad', price: 240, strict: false, x: 790, y: 310, desc: 'Su flor navideña.' },
+    { id: 'david', name: 'David', level: 2, gift: 'Auriculares Gamer', price: 310, strict: false, x: 740, y: 480, desc: 'Para viciar.' },
+
+    { id: 'nuria', name: 'Nuria', level: 3, gift: 'Bolso Guess', price: 1100, strict: false, x: 760, y: 150, desc: 'Bolso Guess bien elegido.' },
+    { id: 'imma', name: 'Imma', level: 3, gift: 'Spa Relax', price: 1450, strict: false, x: 790, y: 310, desc: 'Desconexión total.' },
+    { id: 'johnny', name: 'Johnny', level: 3, gift: 'Cogollo Premium 420', price: 1800, strict: false, x: 750, y: 480, desc: 'Modo 420 activado.' },
+
+    { id: 'ana', name: 'Ana', level: 4, gift: 'Collar de Diamantes', price: 16000, strict: true, x: 740, y: 190, desc: 'SUPERESTRICTA. Si fallas, maldición.' },
+    { id: 'josemi', name: 'Josemi', level: 4, gift: 'Mando de la Play', price: 22000, strict: true, x: 760, y: 430, desc: 'SUPERESTRICTA. No le falles.' },
+
+    { id: 'rafalillo', name: 'Rafalillo', level: 5, gift: 'Aceituna de Oro', price: 2500000, strict: true, isBoss: true, x: 810, y: 300, desc: 'JEFE FINAL. Mejor amigo. Aceituna de Oro (2.5M €).' }
+  ];
+
+  const SHOP_GIFTS = [
+    { id: 'g_pintura', name: 'Pintura', price: 45 },
+    { id: 'g_camara', name: 'Cámara de fotos', price: 65 },
+    { id: 'g_jamon', name: 'Jamón Ibérico', price: 190 },
+    { id: 'g_flor', name: 'Flor de Navidad', price: 240 },
+    { id: 'g_cascos', name: 'Auriculares Gamer', price: 310 },
+    { id: 'g_guess', name: 'Bolso Guess', price: 1100 },
+    { id: 'g_spa', name: 'Spa Relax', price: 1450 },
+    { id: 'g_420', name: 'Cogollo Premium 420', price: 1800 },
+    { id: 'g_collar', name: 'Collar de Diamantes', price: 16000 },
+    { id: 'g_mando', name: 'Mando de la Play', price: 22000 },
+    { id: 'g_calcetin', name: 'Calcetín Rancio', price: 15 },
+    { id: 'g_aceituna', name: 'Aceituna de Oro', price: 2500000 },
+    { id: 'g_play', name: 'PlayStation Pro', price: 2500000 }
+  ];
+
+  const THEMES = [
+    { name: 'La Mezquita', floor: '#d6c3a5', arch: '#991b1b', accent: '#f59e0b' },
+    { name: 'Mi Vecino Totoro', floor: '#2d5a3c', arch: '#14532d', accent: '#a3e635' },
+    { name: 'One Piece', floor: '#9a6b3f', arch: '#0369a1', accent: '#facc15' },
+    { name: 'Ciudad de Halloween', floor: '#241b35', arch: '#581c87', accent: '#f97316' },
+    { name: 'Fortaleza de Rafalillo', floor: '#3b0d16', arch: '#b45309', accent: '#fde047' }
+  ];
+
+  const defaultState = () => ({
+    money: 12,
+    level: 1,
+    ngPlus: 0,
+    hp: 100,
+    maxHp: 100,
+    inventory: [],
+    delivered: {},
+    upgrades: { speed: 1, stealth: 1, cqc: 1, passive: 1 },
+    cats: { chico: 0, golfo: 0 },
+    selectedGift: null
+  });
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultState();
+      return { ...defaultState(), ...JSON.parse(raw) };
+    } catch { return defaultState(); }
+  }
+  function saveState() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  }
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const player = { x: 110, y: 300, r: 16, angle: 0, hidden: false, cqcCooldown: 0 };
+  const chico = { x: 80, y: 270, r: 11 };
+  const golfo = { x: 80, y: 330, r: 11 };
+  let guards = [];
+  let crates = [];
+  let buffs = [];
+  let activeTab = 'gifts';
+  const keys = {};
+  const touchDir = { up: false, down: false, left: false, right: false };
+
+  function spawnLevel(lvl) {
+    player.x = 100; player.y = 300; player.hidden = false;
+    guards = [];
+    const count = 2 + lvl * 2;
+    for (let i = 0; i < count; i++) {
+      guards.push({
+        x: 280 + (i % 3) * 150,
+        y: 90 + ((i * 117) % 420),
+        r: 15,
+        angle: (i * 1.1) % (Math.PI * 2),
+        speed: 45 + lvl * 12,
+        stun: 0,
+        hp: 30 + lvl * 20
+      });
+    }
+    crates = [
+      { x: 220, y: 140, opened: false },
+      { x: 420, y: 460, opened: false },
+      { x: 560, y: 190, opened: false },
+      { x: 640, y: 380, opened: false }
+    ];
+  }
+  spawnLevel(state.level);
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  let audioCtx = null, musicOn = false, musicTimer = null, noteIdx = 0;
+  const waltzNotes = [220, 261.63, 311.13, 207.65, 246.94, 311.13, 196, 233.08, 293.66, 185, 220, 277.18];
+  function toggleMusic() {
+    musicOn = !musicOn;
+    document.getElementById('btnMusic').textContent = musicOn ? '♪ Música: ON' : '♪ Música: OFF';
+    if (musicOn) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      musicTimer = setInterval(() => {
+        if (!musicOn || !audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = waltzNotes[noteIdx % waltzNotes.length];
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.32);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.34);
+        noteIdx++;
+      }, 340);
+    } else {
+      clearInterval(musicTimer);
+    }
+  }
+  document.getElementById('btnMusic').onclick = toggleMusic;
+
+  function getBuffStats() {
+    let multMoney = 1 + state.ngPlus * 0.5;
+    let multSpeed = 1;
+    let visionMult = 1;
+    let stealthAdd = 0;
+    let cqcAdd = 0;
+    for (const b of buffs) {
+      if (b.multMoney) multMoney *= b.multMoney;
+      if (b.multSpeed) multSpeed *= b.multSpeed;
+      if (b.visionMult) visionMult *= b.visionMult;
+      if (b.stealthAdd) stealthAdd += b.stealthAdd;
+      if (b.cqcAdd) cqcAdd += b.cqcAdd;
+    }
+    return { multMoney, multSpeed, visionMult, stealthAdd, cqcAdd };
+  }
+
+  function addBuff(buff) {
+    buffs.push({ ...buff });
+    toast(`${buff.type === 'good' ? '✨ BUFO' : '💢 DEBUFF'}: ${buff.label} (${buff.left}s)`);
+  }
+
+  function upgradeCost(key) {
+    const base = { speed: 25, stealth: 30, cqc: 35, passive: 50 }[key];
+    return Math.round(base * Math.pow(1.68, state.upgrades[key] - 1));
+  }
+  function catCost(key) {
+    const base = key === 'chico' ? 120 : 180;
+    return Math.round(base * Math.pow(1.85, state.cats[key]));
+  }
+
+  function doCQC() {
+    if (player.cqcCooldown > 0) return;
+    player.cqcCooldown = 0.45;
+    const bs = getBuffStats();
+    const dmg = (18 + state.upgrades.cqc * 10 + bs.cqcAdd) * (player.hidden ? 1.5 : 1);
+    let hit = false;
+    for (const g of guards) {
+      if (Math.hypot(g.x - player.x, g.y - player.y) < 58) {
+        hit = true;
+        g.hp -= dmg;
+        g.stun = 2.4;
+        if (g.hp <= 0) {
+          const gain = Math.round((8 + state.level * 6) * bs.multMoney);
+          state.money += gain;
+          toast(`👊 Guardia noqueado (+${gain} €)`);
+          g.x = 340 + Math.random() * 240;
+          g.y = 80 + Math.random() * 440;
+          g.hp = 30 + state.level * 20;
+        } else {
+          toast(`👊 Golpe CQC (${Math.round(dmg)} daño)`);
+        }
+      }
+    }
+    if (!hit) toast('👊 CQC al aire');
+  }
+
+  function doGive() {
+    const levelPeople = PEOPLE.filter(p => p.level === state.level);
+    const target = levelPeople.find(p => Math.hypot(p.x - player.x, p.y - player.y) < 65);
+    if (!target) {
+      toast('Acércate a alguien del nivel para darle un regalo');
+      return;
+    }
+    if (state.delivered[target.id]) {
+      toast(`${target.name} ya tiene su regalo`);
+      return;
+    }
+    const gift = state.selectedGift;
+    if (!gift || !state.inventory.includes(gift)) {
+      toast('Elige un regalo que tengas en tu inventario');
+      return;
+    }
+    state.inventory.splice(state.inventory.indexOf(gift), 1);
+    state.selectedGift = state.inventory[0] || null;
+
+    const validForRafalillo = target.isBoss && (gift === 'Aceituna de Oro' || gift === 'PlayStation Pro');
+    if (gift === target.gift || validForRafalillo) {
+      state.delivered[target.id] = true;
+      const bonus = Math.round(target.price * 0.25);
+      state.money += bonus;
+      const goodBuffs = [
+        { label: 'Dinero x2', type: 'good', left: 18, multMoney: 2 },
+        { label: 'Turbo', type: 'good', left: 16, multSpeed: 1.45 },
+        { label: 'Sigilo+', type: 'good', left: 20, stealthAdd: 60 },
+        { label: 'CQC+', type: 'good', left: 18, cqcAdd: 25 }
+      ];
+      addBuff(goodBuffs[Math.floor(Math.random() * goodBuffs.length)]);
+      toast(`🎁 ¡${target.name} encantado! (+${bonus} €)`);
+
+      if (levelPeople.every(p => state.delivered[p.id])) {
+        if (state.level < 5) {
+          state.level++;
+          spawnLevel(state.level);
+          toast(`🚀 Nivel ${state.level}: ${THEMES[state.level - 1].name}`);
+        } else {
+          state.ngPlus++;
+          state.level = 1;
+          state.delivered = {};
+          spawnLevel(1);
+          toast(`👑 ¡Rafalillo contento! Nueva Partida+ (${state.ngPlus})`);
+        }
+      }
+    } else {
+      const dur = target.strict ? 22 : 12;
+      addBuff({
+        label: `${target.name} enfadado`,
+        type: 'bad',
+        left: dur,
+        multSpeed: target.strict ? 0.65 : 0.82,
+        visionMult: target.strict ? 1.55 : 1.25
+      });
+      state.hp = Math.max(20, state.hp - (target.strict ? 25 : 12));
+      toast(`💢 ¡${target.name} se ha enfadado!`);
+    }
+    saveState();
+    renderPanel();
+  }
+
+  window.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.code === 'Space') { e.preventDefault(); player.hidden = !player.hidden; }
+    if (e.key.toLowerCase() === 'f') doCQC();
+    if (e.key.toLowerCase() === 'e') doGive();
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  document.querySelectorAll('.dpad button[data-dir]').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const on = e => { e.preventDefault(); touchDir[dir] = true; };
+    const off = () => { touchDir[dir] = false; };
+    btn.addEventListener('pointerdown', on);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, off));
+  });
+  document.getElementById('btnBox').onclick = () => { player.hidden = !player.hidden; };
+  document.getElementById('btnHide').onclick = () => { player.hidden = !player.hidden; };
+  document.getElementById('btnCQC').onclick = doCQC;
+  document.getElementById('btnGive').onclick = doGive;
+  document.getElementById('btnTogglePanel').onclick = () => {
+    document.getElementById('sidePanel').classList.toggle('collapsed');
+  };
+  document.getElementById('btnReset').onclick = () => {
+    if (confirm('¿Borrar partida?')) {
+      localStorage.removeItem(SAVE_KEY);
+      state = defaultState();
+      buffs = [];
+      spawnLevel(1);
+      saveState();
+      renderPanel();
+    }
+  };
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      activeTab = t.dataset.tab;
+      renderPanel();
+    };
+  });
+
+  function renderPanel() {
+    const body = document.getElementById('panelBody');
+    body.innerHTML = '';
+
+    if (activeTab === 'gifts') {
+      const levelPeople = PEOPLE.filter(p => p.level === state.level);
+      const head = document.createElement('div');
+      head.className = 'card';
+      head.innerHTML = `<b>Inventario (${state.inventory.length})</b><div class="muted">Seleccionado: <b>${state.selectedGift || 'Ninguno'}</b></div>`;
+      body.appendChild(head);
+
+      if (state.inventory.length) {
+        const invBox = document.createElement('div');
+        invBox.className = 'card';
+        invBox.style.display = 'flex'; invBox.style.flexWrap = 'wrap'; invBox.style.gap = '4px';
+        state.inventory.forEach(item => {
+          const b = document.createElement('button');
+          b.className = 'btn ' + (state.selectedGift === item ? 'primary' : '');
+          b.textContent = item;
+          b.onclick = () => { state.selectedGift = item; renderPanel(); };
+          invBox.appendChild(b);
+        });
+        body.appendChild(invBox);
+      }
+
+      levelPeople.forEach(p => {
+        const done = !!state.delivered[p.id];
+        const c = document.createElement('div');
+        c.className = 'card ' + (done ? 'done' : '');
+        c.innerHTML = `<div class="cardRow"><b>${p.name}</b><span class="tag">${done ? 'Entregado' : (p.strict ? 'Estricto' : 'Pendiente')}</span></div>
+          <div class="muted">${p.desc}</div>
+          <div style="margin-top:4px">Regalo: <b>${p.isBoss ? 'Aceituna de Oro / Play' : p.gift}</b></div>`;
+        body.appendChild(c);
+      });
+
+      SHOP_GIFTS.forEach(g => {
+        const c = document.createElement('div');
+        c.className = 'card cardRow';
+        c.innerHTML = `<div><b>${g.name}</b><div class="muted">${g.price.toLocaleString('es-ES')} €</div></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'btn gold';
+        btn.textContent = 'Comprar';
+        btn.disabled = state.money < g.price;
+        btn.onclick = () => {
+          if (state.money < g.price) return;
+          state.money -= g.price;
+          state.inventory.push(g.name);
+          state.selectedGift = g.name;
+          saveState(); renderPanel();
+        };
+        c.appendChild(btn);
+        body.appendChild(c);
+      });
+    } else if (activeTab === 'upgrades') {
+      const list = [
+        ['speed', 'Velocidad', 'Corre más rápido'],
+        ['stealth', 'Sigilo', 'Menos detección'],
+        ['cqc', 'Daño CQC', 'Noquea antes'],
+        ['passive', 'Ingresos pasivos', '€/s automáticos']
+      ];
+      list.forEach(([k, name, desc]) => {
+        const cost = upgradeCost(k);
+        const c = document.createElement('div');
+        c.className = 'card cardRow';
+        c.innerHTML = `<div><b>${name} (Nv.${state.upgrades[k]})</b><div class="muted">${desc} · ${cost} €</div></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'btn primary';
+        btn.textContent = 'Subir';
+        btn.disabled = state.money < cost;
+        btn.onclick = () => {
+          if (state.money < cost) return;
+          state.money -= cost;
+          state.upgrades[k]++;
+          saveState(); renderPanel();
+        };
+        c.appendChild(btn);
+        body.appendChild(c);
+      });
+    } else {
+      const crew = [
+        ['chico', 'Chico', 'Gatillo ágil: abre cajas y suma € extra.'],
+        ['golfo', 'Golfo', 'Gatillo peleón: aturde guardias y suma €.']
+      ];
+      crew.forEach(([k, name, desc]) => {
+        const cost = catCost(k);
+        const c = document.createElement('div');
+        c.className = 'card cardRow';
+        c.innerHTML = `<div><b>${name} (Nv.${state.cats[k]})</b><div class="muted">${desc} · ${cost} €</div></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'btn gold';
+        btn.textContent = state.cats[k] ? 'Mejorar' : 'Contratar';
+        btn.disabled = state.money < cost;
+        btn.onclick = () => {
+          if (state.money < cost) return;
+          state.money -= cost;
+          state.cats[k]++;
+          saveState(); renderPanel();
+        };
+        c.appendChild(btn);
+        body.appendChild(c);
+      });
+    }
+  }
+  renderPanel();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  function update(dt) {
+    player.cqcCooldown = Math.max(0, player.cqcCooldown - dt);
+    const bs = getBuffStats();
+
+    const passiveRate = (state.upgrades.passive - 1) * 0.65 + state.cats.chico * 0.8 + state.cats.golfo * 0.9;
+    state.money += passiveRate * bs.multMoney * dt;
+
+    for (let i = buffs.length - 1; i >= 0; i--) {
+      buffs[i].left -= dt;
+      if (buffs[i].left <= 0) buffs.splice(i, 1);
+    }
+
+    let vx = 0, vy = 0;
+    if (keys['w'] || keys['arrowup'] || touchDir.up) vy -= 1;
+    if (keys['s'] || keys['arrowdown'] || touchDir.down) vy += 1;
+    if (keys['a'] || keys['arrowleft'] || touchDir.left) vx -= 1;
+    if (keys['d'] || keys['arrowright'] || touchDir.right) vx += 1;
+    if (vx || vy) {
+      const len = Math.hypot(vx, vy);
+      vx /= len; vy /= len;
+      player.angle = Math.atan2(vy, vx);
+      const spd = (145 + state.upgrades.speed * 18) * bs.multSpeed * (player.hidden ? 0.55 : 1);
+      player.x = Math.max(24, Math.min(canvas.width - 24, player.x + vx * spd * dt));
+      player.y = Math.max(24, Math.min(canvas.height - 24, player.y + vy * spd * dt));
+    }
+
+    if (state.cats.chico > 0) {
+      chico.x += (player.x - 36 - chico.x) * 3.2 * dt;
+      chico.y += (player.y - 26 - chico.y) * 3.2 * dt;
+      for (const cr of crates) {
+        if (!cr.opened && Math.hypot(cr.x - chico.x, cr.y - chico.y) < 34) {
+          cr.opened = true;
+          const gain = Math.round((6 + state.level * 5) * bs.multMoney);
+          state.money += gain;
+          toast(`🐱 Chico abrió una caja (+${gain} €)`);
+        }
+      }
+    }
+    if (state.cats.golfo > 0) {
+      golfo.x += (player.x - 36 - golfo.x) * 2.8 * dt;
+      golfo.y += (player.y + 26 - golfo.y) * 2.8 * dt;
+      for (const g of guards) {
+        if (Math.hypot(g.x - golfo.x, g.y - golfo.y) < 42) {
+          g.stun = Math.max(g.stun, 0.8);
+        }
+      }
+    }
+
+    for (const cr of crates) {
+      if (!cr.opened && Math.hypot(cr.x - player.x, cr.y - player.y) < 30) {
+        cr.opened = true;
+        const gain = Math.round((7 + state.level * 5) * bs.multMoney);
+        state.money += gain;
+        toast(`📦 Botín (+${gain} €)`);
+      }
+    }
+
+    const detectDist = Math.max(45, (145 - state.upgrades.stealth * 10 - bs.stealthAdd) * bs.visionMult);
+    for (const g of guards) {
+      if (g.stun > 0) { g.stun -= dt; continue; }
+      g.angle += 0.7 * dt;
+      g.x += Math.cos(g.angle) * g.speed * 0.45 * dt;
+      g.y += Math.sin(g.angle) * g.speed * 0.45 * dt;
+      g.x = Math.max(190, Math.min(680, g.x));
+      g.y = Math.max(50, Math.min(550, g.y));
+
+      const dx = player.x - g.x, dy = player.y - g.y;
+      const dist = Math.hypot(dx, dy);
+      const angToP = Math.atan2(dy, dx);
+      const diff = Math.abs(Math.atan2(Math.sin(angToP - g.angle), Math.cos(angToP - g.angle)));
+      if (!player.hidden && dist < detectDist && diff < 0.55) {
+        state.hp = Math.max(0, state.hp - 16 * dt);
+        if (state.hp <= 0) {
+          state.hp = state.maxHp;
+          player.x = 90; player.y = 300;
+          toast('🚨 ¡Te pillaron! Vuelta al inicio');
+        }
+      }
+    }
+
+    document.getElementById('hudMoney').textContent = `${Math.floor(state.money).toLocaleString('es-ES')} €`;
+    document.getElementById('hudLevel').textContent = `Nv.${state.level}${state.ngPlus ? ` (NG+${state.ngPlus})` : ''}`;
+    document.getElementById('hudTheme').textContent = THEMES[state.level - 1].name;
+    document.getElementById('hudHP').textContent = `HP ${Math.ceil(state.hp)}`;
+
+    const buffsBar = document.getElementById('buffsBar');
+    buffsBar.innerHTML = buffs.map(b =>
+      `<span class="buffTag ${b.type}">${b.label} ${Math.ceil(b.left)}s</span>`
+    ).join('');
+  }
+
+  function draw() {
+    const theme = THEMES[state.level - 1];
+    ctx.fillStyle = theme.floor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = theme.arch;
+    ctx.globalAlpha = 0.25;
+    for (let x = 60; x < canvas.width; x += 140) {
+      ctx.fillRect(x, 0, 38, 22);
+      ctx.fillRect(x, canvas.height - 22, 38, 22);
+    }
+    ctx.globalAlpha = 1;
+
+    for (const cr of crates) {
+      ctx.fillStyle = cr.opened ? '#475569' : '#d97706';
+      ctx.fillRect(cr.x - 12, cr.y - 12, 24, 24);
+    }
+
+    const levelPeople = PEOPLE.filter(p => p.level === state.level);
+    for (const p of levelPeople) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.isBoss ? 22 : 17, 0, Math.PI * 2);
+      ctx.fillStyle = state.delivered[p.id] ? '#22c55e' : (p.strict ? '#e11d48' : '#38bdf8');
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.name, p.x, p.y - 24);
+    }
+
+    const bs = getBuffStats();
+    const detectDist = Math.max(45, (145 - state.upgrades.stealth * 10 - bs.stealthAdd) * bs.visionMult);
+    for (const g of guards) {
+      if (g.stun <= 0) {
+        ctx.beginPath();
+        ctx.moveTo(g.x, g.y);
+        ctx.arc(g.x, g.y, detectDist, g.angle - 0.55, g.angle + 0.55);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(239,68,68,0.16)';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.fillStyle = g.stun > 0 ? '#94a3b8' : '#dc2626';
+      ctx.fill();
+    }
+
+    if (state.cats.chico > 0) {
+      ctx.beginPath(); ctx.arc(chico.x, chico.y, chico.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbbf24'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Chico', chico.x, chico.y - 14);
+    }
+    if (state.cats.golfo > 0) {
+      ctx.beginPath(); ctx.arc(golfo.x, golfo.y, golfo.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#f97316'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Golfo', golfo.x, golfo.y - 14);
+    }
+
+    if (player.hidden) {
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(player.x - 16, player.y - 16, 32, 32);
+      ctx.strokeStyle = '#fde68a';
+      ctx.strokeRect(player.x - 16, player.y - 16, 32, 32);
+    } else {
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y);
+      ctx.lineTo(player.x + Math.cos(player.angle) * 24, player.y + Math.sin(player.angle) * 24);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+})();
+</script>
+</body>
+</html>
